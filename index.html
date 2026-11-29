@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm tra lộ CCCD & Multi-Search Engine (Static Web)</title>
+<link rel="icon" href="data:,">
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;margin:8px;background:#fafafa;color:#111}
+h1{font-size:16px;margin:4px 0}h2{font-size:14px;margin:10px 0 4px}h3{font-size:13px;margin:8px 0 4px}
+fieldset{border:1px solid #999;margin:6px 0;padding:6px}
+legend{font-weight:bold}
+table{border-collapse:collapse;width:100%;background:#fff}
+th,td{border:1px solid #bbb;padding:2px 5px;text-align:left;vertical-align:top;font-size:12px;word-break:break-word}
+th{background:#e8e8e8}
+.url{color:#00c;cursor:pointer}
+.r1{background:#d6f5d6}.r2{background:#fff3bf}.r3{background:#ffd9b3}.r4{background:#ffb3b3}
+mark{background:#ff0;padding:0 1px}
+.rowbar{padding:2px 6px}
+button{margin:2px 2px 2px 0;padding:2px 8px}
+.btn-red{background:#c62828;color:#fff;font-weight:bold;border:1px solid #8e0000}
+.btn-red:hover{background:#a91f1f}
+.log{height:130px;overflow:auto;background:#111;color:#ddd;font-family:monospace;font-size:11px;padding:4px;white-space:pre-wrap}
+.log .ok{color:#7bd67b}.log .warn{color:#ffd54f}.log .err{color:#ff8a80}.log .info{color:#90caf9}
+.detail{background:#fffbe6;border:1px solid #ccc;padding:6px;margin-top:4px;white-space:pre-wrap}
+.grid{display:flex;flex-wrap:wrap;gap:4px 14px}
+.grid label{white-space:nowrap}
+.tabs button{font-weight:bold}
+.tabs button.on{background:#1565c0;color:#fff}
+#status1,#status2{font-weight:bold;margin:6px 0;padding:4px;background:#e3f2fd}
+.small{font-size:11px;color:#555}
+input[type=text],input[type=password],input[type=number]{padding:1px 3px}
+input[type=number]{width:60px}
+#hdr input[type=text]{width:200px}
+dialog{max-width:720px;max-height:80vh;overflow:auto}
+.keybox{background:#f1f1f1;border:1px solid #ccc;padding:4px 6px;margin:4px 0}
+</style>
+</head>
+<body>
+<h1>cccd-pwned — Kiểm tra lộ CCCD và Multi-Search Engine <span class="small">(bản web tĩnh, chạy hoàn toàn phía client)</span></h1>
+
+<fieldset id="hdr">
+  <legend>Thông tin tra cứu (dùng chung 2 tab)</legend>
+  <div class="grid">
+    <span><label>Số CCCD: <input type="text" id="f_cccd" autocomplete="off"></label>
+      <label><input type="checkbox" id="x_cccd">Tìm chính xác</label></span>
+    <span><label>Số điện thoại: <input type="text" id="f_phone" autocomplete="off"></label>
+      <label><input type="checkbox" id="x_phone">Tìm chính xác</label></span>
+    <span><label>Họ và Tên: <input type="text" id="f_name" autocomplete="off"></label>
+      <label><input type="checkbox" id="x_name">Tìm chính xác</label></span>
+    <span><label>Email: <input type="text" id="f_email" autocomplete="off"></label>
+      <label><input type="checkbox" id="x_email">Tìm chính xác</label></span>
+    <span><label>Từ khóa bất kỳ: <input type="text" id="f_kw" autocomplete="off"></label>
+      <label><input type="checkbox" id="x_kw">Tìm chính xác</label></span>
+  </div>
+  <div class="grid" style="margin-top:4px">
+    <label><input type="checkbox" id="f_multilang">Đa ngôn ngữ (Dịch theo Engine)</label>
+    <label>Gemini Key: <input type="password" id="f_geminkey" size="24" autocomplete="off"></label>
+    <span class="small">(Trống = GG Translate Free)</span>
+  </div>
+  <div class="small" id="masknote"></div>
+</fieldset>
+
+<div class="tabs">
+  <button id="tabbtn1" class="on" onclick="switchTab(1)">TAB 1 — Quét Tự Động</button>
+  <button id="tabbtn2" onclick="switchTab(2)">TAB 2 — Sinh Link Thủ Công (40 Engine)</button>
+</div>
+
+<!-- ================= TAB 1 ================= -->
+<div id="tab1">
+  <fieldset>
+    <legend>Engine quét tự động</legend>
+    <div class="keybox">
+      <b>API Keys</b> (lưu trong localStorage của trình duyệt, chỉ bạn thấy):
+      <div class="grid" style="margin-top:3px">
+        <label>Google (Serper.dev) Key: <input type="password" id="key_serper" size="24" autocomplete="off"></label>
+        <label>Yandex (SerpApi) Key: <input type="password" id="key_serpapi" size="24" autocomplete="off"></label>
+        <label>GitHub Token: <input type="password" id="key_github" size="24" autocomplete="off"></label>
+        <label>CORS Proxy URL: <input type="text" id="key_proxy" size="30" placeholder="https://corsproxy.io/?url=" autocomplete="off"></label>
+      </div>
+      <button onclick="saveKeys()">Lưu toàn bộ Key (Mã hóa)</button>
+      <button onclick="clearKeys()">Xóa Key đã lưu</button>
+      <div class="small">Lưu ý: trình duyệt không có DPAPI như Windows nên Key được "mã hóa" bằng Base64 (che mắt thường, KHÔNG phải mã hóa an toàn). CORS Proxy là URL công khai (vd https://corsproxy.io/?url= hoặc https://api.allorigins.win/raw?url=) để trung chuyển các engine chặn CORS (Bing, Brave, DDG, Mojeek, Yahoo).</div>
+    </div>
+    <div class="grid">
+      <label><input type="checkbox" class="eng" value="google" checked>Google (Serper.dev)</label>
+      <label><input type="checkbox" class="eng" value="yandex" checked>Yandex (SerpApi)</label>
+      <label><input type="checkbox" class="eng" value="github" checked>GitHub Code</label>
+      <label><input type="checkbox" class="eng" value="bing" checked>Bing VN</label>
+      <label><input type="checkbox" class="eng" value="brave" checked>Brave Search</label>
+      <label><input type="checkbox" class="eng" value="ddg" checked>DuckDuckGo VN</label>
+      <label><input type="checkbox" class="eng" value="mojeek" checked>Mojeek (Độc lập)</label>
+      <label><input type="checkbox" class="eng" value="yahoo" checked>Yahoo VN</label>
+      <label><input type="checkbox" class="eng" value="ahmia" checked>Ahmia.fi (Dark Web .onion)</label>
+    </div>
+    <button onclick="setAllEng(true)">Chọn hết Engine</button>
+    <button onclick="setAllEng(false)">Bỏ chọn hết</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>Phạm vi Dork (áp dụng cho engine hỗ trợ dork)</legend>
+    <div class="grid">
+      <label><input type="checkbox" class="scope" value="direct" checked>Tìm trực tiếp</label>
+      <label><input type="checkbox" class="scope" value="files">PDF / Excel / Word</label>
+      <label><input type="checkbox" class="scope" value="gdrive">GG Drive / Docs / Sheets</label>
+      <label><input type="checkbox" class="scope" value="docs">Kho tài liệu (Scribd/123doc)</label>
+      <label><input type="checkbox" class="scope" value="social">FB &amp; Telegram (t.me/s)</label>
+      <label><input type="checkbox" class="scope" value="paste">Pastebin / Notion / Trello</label>
+    </div>
+    <label><input type="checkbox" id="hardfilter" checked>Lọc cứng đoạn trích (Chặn web rác 18+ của Bing — vẫn giữ file PDF/Word/Excel)</label>
+  </fieldset>
+
+  <button class="btn-red" onclick="startScan()">Bắt đầu quét Tự Động</button>
+  <button onclick="stopScan()">Dừng</button>
+  <button onclick="showHistory()">Xem lịch sử quét</button>
+
+  <div id="status1" hidden></div>
+  <table id="tbl1">
+    <thead><tr><th>STT</th><th>Mức độ</th><th>Nguồn</th><th>Nhóm / Tổ hợp</th><th>Tiêu đề trang</th><th>Đoạn trích chứa thông tin</th><th>Đường dẫn</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="small rowbar">Chỉ thị rủi ro: <span class="r1">1 - Thấp: Web thường</span> | <span class="r2">2 - Trung bình: Yandex / PDF-Excel / GG Drive / MXH-Tele</span> | <span class="r3">3 - Cao: GitHub / Pastebin / Lộ trực tiếp CCCD</span> | <span class="r4">4 - Rất cao: Dark Web (.onion) / Lộ nhiều thông tin</span></div>
+  <h3>Chi tiết đoạn trích (Tự động bôi đỏ từ khóa — CCCD che 3 đầu/cuối)</h3>
+  <div class="detail" id="detail1">— Chọn một dòng kết quả ở bảng trên —</div>
+  <h3>Nhật ký chẩn đoán Engine</h3>
+  <div class="log" id="log1"></div>
+</div>
+
+<!-- ================= TAB 2 ================= -->
+<div id="tab2" hidden>
+  <fieldset>
+    <legend>Chọn Search Engine toàn cầu để sinh đường dẫn (Không cần API Key — Không giới hạn Captcha)</legend>
+    <button onclick="setAllTab2(true)">Chọn hết 40 Engine</button>
+    <button onclick="setAllTab2(false)">Bỏ chọn hết</button>
+    <div id="enggroups"></div>
+  </fieldset>
+  <label>Delay cùng Engine (giây): <input type="number" id="delay" value="2" min="0" step="0.5"></label>
+  <button class="btn-red" onclick="genLinks()">Sinh danh sách URL</button>
+  <button onclick="openSelected()">Truy cập các link đã chọn</button>
+  <button onclick="openAll()">Truy cập TẤT CẢ</button>
+  <button onclick="stopOpen()">Dừng mở tab</button>
+  <div id="status2" hidden></div>
+  <table id="tbl2">
+    <thead><tr><th>STT</th><th>Nhóm</th><th>Engine</th><th>Ngôn ngữ</th><th>Tổ hợp truy vấn</th><th>Cú pháp tìm kiếm thực tế</th><th>Đường dẫn đã sinh</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="small">Nhấp đôi vào đường dẫn để mở tab mới. Nhấp chuột phải vào dòng để chọn/bỏ chọn dòng đó. Lưu ý: trình duyệt không cho JS mở cửa sổ Ẩn danh — tính năng này chỉ có ở bản desktop Windows.</div>
+</div>
+
+<dialog id="histdlg">
+  <h3>Lịch sử quét tự động</h3>
+  <div id="histlist"></div>
+  <button onclick="delAllHistory()">Xóa tất cả lịch sử</button>
+  <button onclick="document.getElementById('histdlg').close()">Đóng</button>
+</dialog>
+
+<script src="engines.js"></script>
+<script src="app.js"></script>
+<div class="small">Dựa trên ý tưởng công cụ OSINT Ketxu's Tools của @Kỹ sư Méo — bản web tĩnh viết lại từ đầu, không liên kết chính thức.</div>
+</body>
+</html>
