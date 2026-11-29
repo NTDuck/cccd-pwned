@@ -209,6 +209,19 @@ function queriesForEngine(eng) {
   }
   // dork mode
   for (const { f } of filled) out.push(...fieldQueries(f));
+  // Multi-field combos: ghép từng cặp giá trị (trực tiếp)
+  for (let i = 0; i < filled.length; i++) {
+    for (let j = i + 1; j < filled.length; j++) {
+      const a = filled[i], b = filled[j];
+      const av = Array.isArray(a.vals) ? a.vals : [a.vals];
+      const bv = Array.isArray(b.vals) ? b.vals : [b.vals];
+      const ea = $("x_" + a.f.id).checked, eb = $("x_" + b.f.id).checked;
+      const x = av[0], y = bv[0];
+      const qx = ea && !x.startsWith('"') ? `"${x}"` : x;
+      const qy = eb && !y.startsWith('"') ? `"${y}"` : y;
+      out.push({ label: `${a.f.label} + ${b.f.label} [Trực tiếp]`, text: `${qx} ${qy}` });
+    }
+  }
   return out;
 }
 
@@ -528,7 +541,7 @@ function highlightKeywords(r) {
   return { title: wrap(r.title), snippet: wrap(r.snippet) };
 }
 function maskText(s) {
-  return String(s ?? "").replace(/\b\d{9,12}\b/g, m => maskCccd(m));
+  return String(s ?? "").replace(/(?<!\d)\d{9,12}(?!\d)/g, m => maskCccd(m));
 }
 
 /* ---------- Lịch sử quét ---------- */
