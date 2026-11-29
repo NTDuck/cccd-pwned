@@ -88,8 +88,11 @@ function luhnOk(digits) {
   return sum % 10 === 0;
 }
 function cardGuardCheck() {
-  const texts = ["f_cccd", "f_phone", "f_name", "f_email", "f_kw"].map(id => $(id).value).join(" ");
-  const candidates = texts.match(/\d[\d\- ]{11,}\d/g) || [];
+  const texts = [rawCccd(), $("f_phone").value, $("f_name").value, $("f_email").value, $("f_kw").value].join(" ");
+  const candidates = [
+    ...(texts.match(/\d[\d\- ]{11,}\d/g) || []),
+    ...(texts.match(/(?<!\d)\d{13,19}(?!\d)/g) || [])
+  ];
   for (const c of candidates) {
     const d = c.replace(/\D/g, "");
     if (d.length >= 13 && d.length <= 19 && luhnOk(d)) return c;
