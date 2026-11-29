@@ -554,9 +554,9 @@ function saveHistory(engines) {
       cccd: maskCccd(rawCccd()), phone: $("f_phone").value, name: $("f_name").value,
       email: $("f_email").value, kw: $("f_kw").value
     },
-    keywords: FIELDS.flatMap(f => { const v = f.get(); return Array.isArray(v) ? v : [v]; }).filter(Boolean),
+    keywords: FIELDS.flatMap(f => { const v = f.get(); return Array.isArray(v) ? v : [v]; }).filter(Boolean).map(v => maskText(v)),
     engines,
-    results: results1
+    results: results1.map(r => ({ ...r, title: maskText(r.title), snippet: maskText(r.snippet), url: maskText(r.url) }))
   };
   h.push(entry);
   localStorage.setItem("cccd_history", JSON.stringify(h));
